@@ -7,6 +7,7 @@ Regel:
 - Bugfix-Only-Changes koennen ohne Eintrag erfolgen.
 
 ## [Unreleased]
+- [intern] `bw_libs/app_paths.atomic_write_text` schreibt mit `newline=""` (2026-11-28, Freigabe der Nutzerin): unter Windows wurde aus jedem `\n` ein CRLF, obwohl der Vault LF nutzt. Gleich in allen `bw_libs`-Kopien (geprüft von bw-gui `tests/test_consumer_bw_libs_in_sync.py`); Test liegt im Kursplaner (`tests/test_atomic_write_text.py`).
 
 - Tastenhinweise aus der Bindung (2026-11-10, Altfund aus dem Kursplaner-Auftrag "Tasten-Anzeige", Freigabe der Nutzerin inkl. Tooltips): 2 Debug-Menueeintraege und 4 Tooltips schrieben ihre Taste als Text. Menues ueber `QuizApp._menu_label(text, intent)` (`compose_menu_label` + `self._shortcuts.registry.shortcut_for_intent`), Tooltips ueber `_attach_hover_help(intent=...)`, das die Taste beim Anzeigen liest (bw-gui `HoverTooltip(text_provider=)`; der Binder entsteht erst nach dem Layout). Enter/Backspace ueber `QUIZ_ENTER`/`QUIZ_TYPO`. Test: `tests/test_key_hints_from_bindings.py` (echte Bindungstabelle an einem nie gezeigten Binder; Waechter gegen neue Tastentexte).
 - `bw_libs` an die anderen Programme angeglichen (2026-11-01): Der Code war ueberall gleich, nur Docstrings waren auseinandergelaufen (u. a. ein maschinenfester Pfad in `shared_gui_core.py`). bw-gui prueft die Gleichheit jetzt zentral (`tests/test_consumer_bw_libs_in_sync.py`).
