@@ -213,7 +213,7 @@ class QuizApp(BwBaseWindow):
 
     def build_menu(self) -> list:
         return [
-            section_spec("file", self._menu_items_file, label="Datei", alt="d"),
+            # "Datei" (nur "Einstellungen" und "Beenden") baut BwBaseWindow selbst.
             section_spec("edit", self._menu_items_edit, label="Bearbeiten", alt="b"),
             section_spec("view", self._menu_items_view, label="Ansicht", alt="a"),
             section_spec("lernen", self._menu_items_learning, label="Lernen", alt="l"),
@@ -325,11 +325,6 @@ class QuizApp(BwBaseWindow):
 
         self.theme_var.set(theme_key)
         self._on_theme_changed()
-
-    def _menu_items_file(self):
-        return (
-            SharedMenuItem(type="command", label="Beenden", command=self.root.destroy),
-        )
 
     def _menu_items_edit(self):
         return (

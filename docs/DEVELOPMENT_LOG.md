@@ -7,6 +7,7 @@ Regel:
 - Bugfix-Only-Changes koennen ohne Eintrag erfolgen.
 
 ## [Unreleased]
+- Datei-Menü ohne eigenes „Beenden“ (2026-12-04, Entscheidung der Nutzerin im Blattwerk-Auftrag „Menü Bearbeiten“): bw-gui `07a7d6f` hängt an „Datei“ jetzt „Einstellungen“ und danach „Beenden“ an (`BwBaseWindow.close()`, also mit `on_close`). `ui.QuizApp._menu_items_file` (nur „Beenden“ mit `root.destroy`) und der `file`-Abschnitt in `build_menu` entfallen; „Datei“ baut BwBaseWindow selbst.
 - [intern] `bw_libs/app_paths.atomic_write_text` schreibt mit `newline=""` (2026-11-28, Freigabe der Nutzerin): unter Windows wurde aus jedem `\n` ein CRLF, obwohl der Vault LF nutzt. Gleich in allen `bw_libs`-Kopien (geprüft von bw-gui `tests/test_consumer_bw_libs_in_sync.py`); Test liegt im Kursplaner (`tests/test_atomic_write_text.py`).
 
 - Tastenhinweise aus der Bindung (2026-11-10, Altfund aus dem Kursplaner-Auftrag "Tasten-Anzeige", Freigabe der Nutzerin inkl. Tooltips): 2 Debug-Menueeintraege und 4 Tooltips schrieben ihre Taste als Text. Menues ueber `QuizApp._menu_label(text, intent)` (`compose_menu_label` + `self._shortcuts.registry.shortcut_for_intent`), Tooltips ueber `_attach_hover_help(intent=...)`, das die Taste beim Anzeigen liest (bw-gui `HoverTooltip(text_provider=)`; der Binder entsteht erst nach dem Layout). Enter/Backspace ueber `QUIZ_ENTER`/`QUIZ_TYPO`. Test: `tests/test_key_hints_from_bindings.py` (echte Bindungstabelle an einem nie gezeigten Binder; Waechter gegen neue Tastentexte).
