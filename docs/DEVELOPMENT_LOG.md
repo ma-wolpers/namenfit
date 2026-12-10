@@ -7,6 +7,7 @@ Regel:
 - Bugfix-Only-Changes koennen ohne Eintrag erfolgen.
 
 ## [Unreleased]
+- [intern] **Ungenutzte Pop-up-Brücke entfernt (2026-12-10, Nutzerentscheidung; Nachzug von Blattwerk `87ec94b`).** `bw_libs/ui_contract/popup.py` reichte bw-guis `PopupPolicy`/`PopupPolicyRegistry` weiter; seit dem Umstieg auf den bw-gui-Overlay-Stack (2026-10-15) nutzt die App sie nicht mehr. Entfernt samt Re-Export in `bw_libs/ui_contract/__init__.py` (jetzt byte-gleich mit Blattwerk, bw-gui `test_consumer_bw_libs_in_sync` wieder grün) und den Guardrail-Einträgen; AGENTS.md, Copilot-Hinweise, PR-Vorlage und Architektur-Doc angepasst. Der direkte Import `bw_gui.contracts.popup` in `app/ui/ui.py` bleibt.
 - Datei-Menü ohne eigenes „Beenden“ (2026-12-04, Entscheidung der Nutzerin im Blattwerk-Auftrag „Menü Bearbeiten“): bw-gui `07a7d6f` hängt an „Datei“ jetzt „Einstellungen“ und danach „Beenden“ an (`BwBaseWindow.close()`, also mit `on_close`). `ui.QuizApp._menu_items_file` (nur „Beenden“ mit `root.destroy`) und der `file`-Abschnitt in `build_menu` entfallen; „Datei“ baut BwBaseWindow selbst.
 - [intern] `bw_libs/app_paths.atomic_write_text` schreibt mit `newline=""` (2026-11-28, Freigabe der Nutzerin): unter Windows wurde aus jedem `\n` ein CRLF, obwohl der Vault LF nutzt. Gleich in allen `bw_libs`-Kopien (geprüft von bw-gui `tests/test_consumer_bw_libs_in_sync.py`); Test liegt im Kursplaner (`tests/test_atomic_write_text.py`).
 

@@ -18,7 +18,6 @@ GUARDRAIL_RELEVANT_PATHS = {
     "docs/GUI_MIGRATION_BACKLOG.md",
     "CHANGELOG.md",
     "bw_libs/ui_contract/keybinding.py",
-    "bw_libs/ui_contract/popup.py",
     "bw_libs/ui_contract/hsm.py",
     "bw_libs/ui_contract/laufkern.py",
     "bw_libs/app_paths.py",
@@ -91,7 +90,6 @@ CHANGELOG_CODEV_RELEVANT_PATHS = {
     "tools/ci/check_ai_guardrails.py",
     "docs/GUI_MIGRATION_BACKLOG.md",
     "bw_libs/ui_contract/keybinding.py",
-    "bw_libs/ui_contract/popup.py",
     "bw_libs/ui_contract/hsm.py",
     "bw_libs/ui_contract/laufkern.py",
     "bw_libs/app_paths.py",
@@ -505,13 +503,11 @@ def _check_ui_contract_bridge_decommission(errors: list[str]) -> None:
 
     required_imports = {
         "bw_libs/ui_contract/keybinding.py": "from bw_gui.contracts.keybinding import",
-        "bw_libs/ui_contract/popup.py": "from bw_gui.contracts.popup import",
         "bw_libs/ui_contract/hsm.py": "from bw_gui.contracts.hsm import",
         "bw_libs/ui_contract/laufkern.py": "from bw_gui.laufkern import",
     }
     forbidden_local_markers = {
         "bw_libs/ui_contract/keybinding.py": ("class KeyBindingDefinition", "class KeybindingRegistry"),
-        "bw_libs/ui_contract/popup.py": ("class PopupPolicy", "class PopupPolicyRegistry"),
         "bw_libs/ui_contract/hsm.py": ("class HsmContract", "def build_ui_hsm_contract"),
         "bw_libs/ui_contract/laufkern.py": ("class LaufKernManifest", "def aggregate_completion("),
     }
@@ -541,7 +537,6 @@ def main() -> int:
     _read("docs/DEVELOPMENT_LOG.md")
     _read("CHANGELOG.md")
     _read("bw_libs/ui_contract/keybinding.py")
-    _read("bw_libs/ui_contract/popup.py")
     _read("bw_libs/ui_contract/hsm.py")
     _read("bw_libs/ui_contract/laufkern.py")
     _read("bw_libs/app_paths.py")
