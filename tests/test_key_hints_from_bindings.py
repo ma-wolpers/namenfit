@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from bw_gui.runtime import WindowShortcutBinder, ui
+from bw_gui.runtime import WindowShortcutBinder
 from bw_gui.shortcuts import humanize_shortcut
 
 from app.ui.ui import QuizApp
