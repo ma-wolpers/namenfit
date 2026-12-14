@@ -35,14 +35,14 @@ class _Host:
 
 
 @pytest.fixture
-def host():
-    root = ui.Tk()
-    root.withdraw()
-    instance = _Host(root)
+def host(shared_tk_root):
+    # The session root from conftest.py: a fresh Tk() per test raced Tcl's init.
+    instance = _Host(shared_tk_root)
     QuizApp._bind_shortcuts(instance)
     yield instance
     instance._shortcuts.dispose()
-    root.destroy()
+    for child in shared_tk_root.winfo_children():
+        child.destroy()
 
 
 def test_tooltip_and_menu_keys_come_from_the_bindings(host):
