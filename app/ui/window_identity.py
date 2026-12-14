@@ -7,6 +7,7 @@ from pathlib import Path
 from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 
 ensure_bw_gui_on_path()
+from bw_gui.files import AssetRoot, FileServiceError
 from bw_gui.runtime import ui
 
 APP_USER_MODEL_ID = "7thCloud.Namenfit.2026.03"
@@ -99,14 +100,19 @@ def configure_windows_process_identity() -> None:
         return
 
 
+# Bundled program files (repo folder ``assets``), read-only (Prinzip F, class 4).
+_ASSETS = AssetRoot(__file__, "../../assets")
+
+
 def apply_window_icon(window: ui.Misc) -> None:
     """Wendet das Projekt-Icon auf ein Tk-Fenster an, falls vorhanden."""
     if not sys.platform.startswith("win"):
         return
 
-    icon_path = Path(__file__).resolve().parents[2] / "assets" / "app.ico"
-    if not icon_path.exists():
-        return
+    try:
+        icon_path = _ASSETS.path_for_library("app.ico")
+    except FileServiceError:
+        return  # icon missing: Tk default icon, as before
 
     try:
         window.iconbitmap(default=str(icon_path))

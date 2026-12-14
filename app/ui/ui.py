@@ -5,6 +5,7 @@ import random
 import struct
 import wave
 from io import BytesIO
+from pathlib import Path
 from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 
 ensure_bw_gui_on_path()
@@ -19,6 +20,7 @@ from bw_gui.menu import section_spec
 from bw_gui.shortcuts import compose_hover_text as compose_shared_hover_text, compose_hover_text_for_intent, compose_menu_label
 from bw_gui.widgets import HoverTooltip as SharedHoverTooltip
 from bw_gui.widgets import Switch
+from bw_gui.files import read_bytes
 
 from time import perf_counter
 from PIL import Image, ImageTk
@@ -1883,7 +1885,8 @@ class QuizApp(BwBaseWindow):
             return
 
         try:
-            img = Image.open(photo_path)
+            # Read into memory (bw_gui.files): no handle stays on the student's photo.
+            img = Image.open(BytesIO(read_bytes(Path(photo_path))))
             # Skalieren auf max 300px Höhe
             max_height = 300
             if img.height > max_height:
