@@ -22,20 +22,11 @@ ensure_bw_gui_on_path()
 
 from bw_gui.runtime import ui
 from bw_gui.runtime.platform import apply_window_chrome_theme
-from bw_gui.theming import THEME_ORDER, normalize_theme_key as _normalize
+from bw_gui.theming import THEME_ORDER
 from bw_gui.theming._theme_manager import get_theme as _bw_get_theme, is_dark_color
 
-DEFAULT_THEME = "sand_terracotta"
-
-
-def normalize_theme_key(theme_key=None) -> str:
-    """Return *theme_key* if known in bw_gui's registry, otherwise ``DEFAULT_THEME``.
-
-    Delegates to bw_gui so the full 13-theme registry is used for validation.
-    Re-exported so ``app_state_store.py`` and ``progress.py`` do not need to
-    change their import statements.
-    """
-    return _normalize(theme_key)
+# Re-exported from the UI-free module so the stores need no UI import (plan 4.2).
+from ..theme_defaults import DEFAULT_THEME, normalize_theme_key  # noqa: E402,F401
 
 
 def get_theme(theme_key=None) -> dict:

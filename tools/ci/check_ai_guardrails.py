@@ -20,7 +20,6 @@ GUARDRAIL_RELEVANT_PATHS = {
     "bw_libs/ui_contract/keybinding.py",
     "bw_libs/ui_contract/hsm.py",
     "bw_libs/ui_contract/laufkern.py",
-    "bw_libs/app_paths.py",
     "tools/ci/check_ai_guardrails.py",
     "app/ui/ui.py",
 }
@@ -92,7 +91,6 @@ CHANGELOG_CODEV_RELEVANT_PATHS = {
     "bw_libs/ui_contract/keybinding.py",
     "bw_libs/ui_contract/hsm.py",
     "bw_libs/ui_contract/laufkern.py",
-    "bw_libs/app_paths.py",
 }
 LAUFKERN_BRIDGE_PATH = "bw_libs/ui_contract/laufkern.py"
 LAUFKERN_FALLBACK_SCAN_ROOTS = ("app", "bw_libs")
@@ -539,7 +537,6 @@ def main() -> int:
     _read("bw_libs/ui_contract/keybinding.py")
     _read("bw_libs/ui_contract/hsm.py")
     _read("bw_libs/ui_contract/laufkern.py")
-    _read("bw_libs/app_paths.py")
 
     architecture = _read("app/ARCHITEKTUR.md")
     _require_substring(architecture, "modulare Aufteilung", "app/ARCHITEKTUR.md", errors)

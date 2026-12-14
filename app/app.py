@@ -15,6 +15,8 @@ from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 
 ensure_bw_gui_on_path()
 
+from bw_gui.files import FileServiceError
+
 from .bootstrap.wiring import build_gui_dependencies
 from .core.models import LEVEL_1, LEVEL_2, MODE_COMBINED, MODE_CSV
 from .core.session import CombinedSourceMismatchError, build_runtime_session
@@ -46,7 +48,7 @@ def main():
             recent_store.set_last_level(selected_level)
 
         try:
-            runtime = build_runtime_session(selection, selected_level)
+            runtime = build_runtime_session(selection, selected_level, ports=dependencies.session_ports)
         except CombinedSourceMismatchError as err:
             decision = messagebox.askyesno(
                 "Unstimmige Namen",
@@ -66,8 +68,9 @@ def main():
                     selection,
                     selected_level,
                     allow_intersection_on_mismatch=True,
+                    ports=dependencies.session_ports,
                 )
-            except ValueError as retry_err:
+            except (ValueError, FileServiceError) as retry_err:
                 messagebox.showerror("Fehler", str(retry_err))
                 continue
         except ValueError as err:
@@ -78,6 +81,10 @@ def main():
                 for photo_folder in selection.photo_folders:
                     recent_store.remove_invalid_path(photo_folder, "photos")
 
+            messagebox.showerror("Fehler", str(err))
+            continue
+        except FileServiceError as err:
+            # A CSV vanished or became unreadable after the check (message names the file).
             messagebox.showerror("Fehler", str(err))
             continue
 

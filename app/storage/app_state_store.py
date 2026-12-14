@@ -3,19 +3,27 @@
 Speichert CSV-Dateien, Foto-Ordner, Kombinationen sowie startrelevante
 UI-/Lern-Defaults in einer JSON-Datei. Ungültige Quell-Einträge werden beim
 Laden automatisch bereinigt.
+
+Dateizugriff nur über ``bw_gui.files`` (Prinzip F, bw-gui-Plan 4.2): Lesen mit
+Default für fehlende/kaputte Dateien, Schreiben atomar. Ein Speicherfehler geht an
+``on_save_error`` (die GUI warnt, Regel 45), statt verschluckt zu werden.
 """
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-import json
 import os
 
-from bw_libs.app_paths import atomic_write_json
+from bw_libs.shared_gui_core import ensure_bw_gui_on_path
+
+ensure_bw_gui_on_path()
+
+from bw_gui.files import FileServiceError, atomic_write_json, read_json_or_default  # noqa: E402
 from ..core.learning_profiles import (
     DEFAULT_LEARNING_SETTINGS,
     normalize_learning_settings,
 )
-from ..ui.ui_theme import DEFAULT_THEME, normalize_theme_key
+from ..theme_defaults import DEFAULT_THEME, normalize_theme_key
 
 
 DEFAULT_LAST_LEVEL = 1
@@ -123,6 +131,8 @@ class AppStateStore:
 
     file_path: Path
     max_entries: int = 5
+    # Required: every failed save is reported (user decision 2026-12-14), never dropped.
+    on_save_error: Callable[[FileServiceError], None] = field(kw_only=True)
 
     def load(self):
         default = {
@@ -144,12 +154,11 @@ class AppStateStore:
             "level2_require_group_before_neighbors": DEFAULT_LEVEL2_REQUIRE_GROUP_BEFORE_NEIGHBORS,
         }
 
-        if not self.file_path.exists():
-            return default
-
-        try:
-            loaded = json.loads(self.file_path.read_text(encoding="utf-8"))
-        except Exception:
+        # A missing, unreadable or broken file yields the defaults, as before.
+        loaded = read_json_or_default(
+            Path(self.file_path), None, tolerate={"missing", "unreadable", "invalid"}
+        )
+        if loaded is None:
             return default
 
         csv_entries = loaded.get("csv", []) if isinstance(loaded, dict) else []
@@ -268,6 +277,12 @@ class AppStateStore:
         return data
 
     def save(self, data):
+        """Normalize *data* and write it atomically as JSON (``indent=2``, UTF-8, no BOM).
+
+        A failed write leaves the previous file intact and goes to ``on_save_error``;
+        the change then only lasts until the next :meth:`load` (which reads the file).
+        Programming errors are not caught.
+        """
         payload = {
             "csv": list(data.get("csv", []))[: self.max_entries],
             "photos": list(data.get("photos", []))[: self.max_entries],
@@ -357,9 +372,9 @@ class AppStateStore:
             "prompt_limit": _normalize_prompt_limit(last_session.get("prompt_limit")),
         }
         try:
-            atomic_write_json(self.file_path, payload)
-        except Exception:
-            pass
+            atomic_write_json(Path(self.file_path), payload)
+        except FileServiceError as error:
+            self.on_save_error(error)
 
     def remove_invalid_path(self, path, kind):
         data = self.load()

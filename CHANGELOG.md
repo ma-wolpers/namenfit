@@ -6,6 +6,10 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- **Speicherfehler sind sichtbar.** Konnte Namenfit den Lernstand oder die Einstellungen (zuletzt verwendete Quellen, Theme, Voreinstellungen) nicht speichern, etwa weil der Ordner schreibgeschützt oder die Platte voll ist, ging das bisher still verloren. Jetzt erscheint eine Warnung, die die Datei nennt, einmal pro Problem. Weiterüben bleibt möglich: Der Lernstand bleibt erhalten und wird beim nächsten erfolgreichen Speichern mitgeschrieben.
+- Verschwindet eine Sitzplan-CSV zwischen Auswahl und Start, meldet Namenfit das jetzt als Fehler mit Dateinamen, statt abzustürzen.
+
 ### Added
 - Foundation for unified keyboard and popup governance: central modules `bw_libs/ui_contract/keybinding.py` and `bw_libs/ui_contract/popup.py` are now part of the app structure.
 - New shortcut runtime debug popup in the Debug menu with compact active/disabled diagnostics and offline simulation (`Strg+Shift+D`, `Strg+Shift+O`).

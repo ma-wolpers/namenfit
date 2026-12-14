@@ -1,6 +1,7 @@
 """Einlesen und Aufbereiten von Sitzordnungen aus CSV-Dateien und Bildordnern."""
 
 import csv
+import io
 import os
 
 from .models import SeatInfo
@@ -15,7 +16,7 @@ def make_person_key(group_name, person_name):
     return f"{group_name}::{person_name}"
 
 
-def load_csv_layout(path, group_name=None):
+def load_csv_layout(path, group_name=None, *, read_bytes):
     """
     Lädt die Sitzordnung aus einer CSV-Datei.
 
@@ -27,10 +28,18 @@ def load_csv_layout(path, group_name=None):
     - people: Dict Name -> SeatInfo
     - grid: 2D-Liste der CSV-Zellen (ohne Header)
     - header: Header-Zeile
+
+    The file comes through *read_bytes* (port, ``bw_gui.files.read_bytes`` in the app)
+    and is parsed exactly as before: UTF-8, line endings untouched (``newline=""``),
+    so quoted cells keep their line breaks.
+
+    Raises:
+        UnicodeDecodeError: The file is not UTF-8 (a ``ValueError``).
+        FileServiceError: Whatever *read_bytes* raises for an unreadable file.
     """
 
-    with open(path, newline="", encoding="utf-8") as file_handle:
-        rows = list(csv.reader(file_handle))
+    text = read_bytes(path).decode("utf-8")
+    rows = list(csv.reader(io.StringIO(text, newline="")))
 
     if not rows:
         return {}, [], []

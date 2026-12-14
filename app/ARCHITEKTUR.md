@@ -16,8 +16,11 @@ app/
 │  ├─ learning_menu.py
 │  ├─ keybinding_registry.py
 │  ├─ popup_policy.py
+│  ├─ save_warning.py
 │  └─ ui_theme.py
+├─ theme_defaults.py
 ├─ core/
+│  ├─ ports.py
 │  ├─ session.py
 │  ├─ layout.py
 │  ├─ models.py
@@ -39,7 +42,16 @@ app/
   - Verbindet Startdialog, Session-Laden und Quiz-Fenster.
 
 - `config.py`
-  - App-Pfade und Konfigurationsdataklassen.
+  - App-Pfade (`bw_gui.files.AppPaths`) und Konfigurationsdataklassen.
+
+- `bootstrap/wiring.py`
+  - Composition-Root: Datenordner, beide Stores, `core.ports.SessionPorts`
+    (`bw_gui.files.read_bytes`, ProgressStore-Fabrik, Datenordner) und die
+    Speicherwarnungen (`ui/save_warning.py`).
+
+- `theme_defaults.py`
+  - Theme-Default und Schlüsselprüfung ohne UI-Import; `ui/ui_theme.py` exportiert
+    beides weiter. Damit importiert `storage/` die UI nicht mehr (Schichtumkehr behoben).
 
 - `ui/*`
   - Tkinter-Interaktion, Dialoge, Layout-Zustände und Theming.
@@ -50,13 +62,23 @@ app/
   - `hsm_contract.py` und `ui_intents.py` bilden den zentralen HSM-Vertrag fuer Intent-Semantik, Escape-Prioritaet und Transition-Regeln.
 
 - `core/*`
-  - Domänenlogik ohne direkte Tkinter-Abhängigkeit.
-  - `session.py` baut den Runtime-Kontext.
+  - Domänenlogik ohne direkte Tkinter-Abhängigkeit; importiert weder `bw_gui` noch `storage`.
+  - `ports.py` (`SessionPorts`): alles, was der Kern von außen braucht (CSV lesen,
+    ProgressStore öffnen, Datenordner). Ordnerabfragen (`isfile`, `listdir`) folgen
+    mit Etappe B des bw-gui-Plans.
+  - `session.py` baut den Runtime-Kontext über die Ports; `log_path_for_csv` legt den
+    Namen des versteckten Lernstands neben der CSV fest.
   - `solve_logic.py`, `stats_format.py`, `feedback.py` kapseln Auswertung/Text.
   - `learning_profiles.py` und `review_scheduler.py` kapseln Lernsteuerung.
 
 - `storage/*`
   - Persistenz pro Training (`progress.py`) und globaler App-Status (`app_state_store.py`).
+  - Dateizugriff nur über `bw_gui.files` (Prinzip F): Lesen mit Default bei fehlender oder
+    kaputter Datei, Schreiben atomar. Der Lernstand wird nach jedem Speichern wieder
+    versteckt (Ersetzen macht ihn sichtbar); einen schreibgeschützten Lernstand hebt
+    Namenfit bewusst auf (Nutzerentscheidung 2026-12-14).
+  - Speicherfehler gehen an den Pflicht-Callback `on_save_error`; die GUI warnt einmal
+    pro Problem (`ui/save_warning.py`, Regel 45).
 
 ## Datenfluss pro Aufgabe
 

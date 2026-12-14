@@ -1,11 +1,26 @@
-"""Persistenz und adaptive Gewichtung für den Lernfortschritt."""
+"""Persistenz und adaptive Gewichtung für den Lernfortschritt.
 
-import ctypes
+File access only through ``bw_gui.files`` (Prinzip F, bw-gui plan 4.2): the hidden
+log next to the CSV is read with a default for missing/broken files and written
+atomically by :func:`write_progress_log`.
+"""
+
+from collections.abc import Callable
 import json
-import os
 from pathlib import Path
 
-from bw_libs.app_paths import atomic_write_text
+from bw_libs.shared_gui_core import ensure_bw_gui_on_path
+
+ensure_bw_gui_on_path()
+
+from bw_gui.files import (  # noqa: E402
+    FileReadOnlyError,
+    FileServiceError,
+    atomic_write_text,
+    read_json_or_default,
+    set_hidden,
+    set_readonly,
+)
 
 from ..core.models import LEVEL_1
 from ..core.review_scheduler import (
@@ -28,69 +43,33 @@ from ..core.learning_profiles import (
     normalize_learning_settings,
     normalize_learning_profile_key,
 )
-from ..ui.ui_theme import DEFAULT_THEME, normalize_theme_key
+from ..theme_defaults import DEFAULT_THEME, normalize_theme_key
 
 
-FILE_ATTRIBUTE_READONLY = 0x01
-FILE_ATTRIBUTE_HIDDEN = 0x02
-INVALID_FILE_ATTRIBUTES = 0xFFFFFFFF
+def write_progress_log(path: Path, payload: str) -> None:
+    """Write *payload* atomically to the progress log *path* and hide the file.
 
+    A write-protected log is unprotected and written again: it is Namenfit's own
+    hidden file, so lifting the protection is a deliberate app decision (user
+    decision 2026-12-14; ``bw_gui.files`` itself never does it).
 
-def log_path_for_csv(csv_path):
-    """Liefert den Pfad zur versteckten Fortschrittsdatei einer CSV-Datei."""
+    Hiding is best effort (GRENZE: a log that cannot be hidden stays visible, the
+    progress is saved anyway). Replacing a file makes it visible, so this runs after
+    every write.
 
-    directory = os.path.dirname(csv_path)
-    basename = os.path.basename(csv_path)
-    return os.path.join(directory, f".{basename}.trainerlog.json")
-
-
-def ensure_hidden(path):
-    """Markiert eine Datei unter Windows als versteckt (best effort)."""
-
-    if os.name != "nt":
-        return
-
+    Raises:
+        FileServiceError: The log could not be written (folder missing rights, locked,
+            disk full ...); the previous log stays intact.
+    """
     try:
-        current = _get_file_attributes(path)
-        if current is None:
-            return
-        _set_file_attributes(path, current | FILE_ATTRIBUTE_HIDDEN)
-    except Exception:
+        atomic_write_text(path, payload, encoding="utf-8")
+    except FileReadOnlyError:
+        set_readonly(path, False)
+        atomic_write_text(path, payload, encoding="utf-8")
+    try:
+        set_hidden(path)
+    except FileServiceError:
         pass
-
-
-def _get_file_attributes(path):
-    """Liest Windows-Dateiattribute oder None bei Fehler."""
-
-    if os.name != "nt":
-        return None
-
-    attrs = ctypes.windll.kernel32.GetFileAttributesW(path)
-    if attrs == INVALID_FILE_ATTRIBUTES:
-        return None
-    return attrs
-
-
-def _set_file_attributes(path, attrs):
-    """Setzt Windows-Dateiattribute (best effort)."""
-
-    if os.name != "nt":
-        return
-    ctypes.windll.kernel32.SetFileAttributesW(path, attrs)
-
-
-def _clear_read_only(path):
-    """Entfernt Read-only-Flag, falls gesetzt."""
-
-    if os.name != "nt" or not os.path.exists(path):
-        return
-
-    current = _get_file_attributes(path)
-    if current is None:
-        return
-
-    if current & FILE_ATTRIBUTE_READONLY:
-        _set_file_attributes(path, current & ~FILE_ATTRIBUTE_READONLY)
 
 
 def _default_level_stats():
@@ -141,10 +120,19 @@ class ProgressStore:
 
     SCHEMA_VERSION = 2
 
-    def __init__(self, log_path, names):
+    def __init__(self, log_path, names, *, on_save_error: Callable[[FileServiceError], None]):
+        """Load (or start) the log at *log_path* for *names* and save it once.
+
+        Args:
+            log_path: The hidden progress log (see :func:`log_path_for_csv`).
+            names: Person keys of the session; missing ones get default progress.
+            on_save_error: Called with the ``FileServiceError`` of every failed save;
+                required, so no caller can drop a failure silently (rule 45).
+        """
         self.log_path = log_path
         self.names = list(names)
         self.last_save_error = None
+        self._on_save_error = on_save_error
         self.data = self._load_or_create()
         self.save()
 
@@ -188,13 +176,11 @@ class ProgressStore:
         return self._empty_progress()
 
     def _load_or_create(self):
-        if not os.path.exists(self.log_path):
-            return self._empty_progress()
-
-        try:
-            with open(self.log_path, "r", encoding="utf-8") as file_handle:
-                loaded = json.load(file_handle)
-        except Exception:
+        # A missing, unreadable or broken log starts empty, as before.
+        loaded = read_json_or_default(
+            Path(self.log_path), None, tolerate={"missing", "unreadable", "invalid"}
+        )
+        if loaded is None:
             return self._empty_progress()
 
         data = self._migrate_if_needed(loaded)
@@ -542,41 +528,29 @@ class ProgressStore:
         )
 
     def save(self):
+        """Write the whole progress atomically and hide the log again.
+
+        Steps: :func:`write_progress_log` (atomic write over ``bw_gui.files``; a
+        write-protected log is unprotected first -- user decision 2026-12-14), then
+        the HIDDEN attribute again, because replacing makes the file visible.
+
+        A failure never stops practising: ``self.data`` stays in memory and the next
+        successful save writes all of it. The error goes to ``last_save_error`` and
+        to the ``on_save_error`` callback (the GUI shows a warning, rule 45).
+        Programming errors are not caught.
+
+        Returns:
+            ``True`` if the log was written, otherwise ``False``.
         """
-        Schreibt Fortschritt robust auf die Festplatte.
-
-        Strategie:
-        1) Per zentralem Atomic-Writer in temporäre Datei schreiben und austauschen
-        2) Hidden-Attribut setzen
-
-        Bei Permission-Problemen wird einmalig versucht, Read-only zu entfernen.
-        Rückgabe: True bei Erfolg, sonst False.
-        """
-
         payload = json.dumps(self.data, ensure_ascii=False, indent=2)
-        target_path = Path(self.log_path)
-
-        def write_atomic():
-            atomic_write_text(target_path, payload, encoding="utf-8")
-
         try:
-            write_atomic()
-            ensure_hidden(self.log_path)
-            self.last_save_error = None
-            return True
-        except PermissionError:
-            _clear_read_only(self.log_path)
-            try:
-                write_atomic()
-                ensure_hidden(self.log_path)
-                self.last_save_error = None
-                return True
-            except OSError as err:
-                self.last_save_error = str(err)
-                return False
-        except OSError as err:
-            self.last_save_error = str(err)
+            write_progress_log(Path(self.log_path), payload)
+        except FileServiceError as error:
+            self.last_save_error = str(error)
+            self._on_save_error(error)
             return False
+        self.last_save_error = None
+        return True
 
     def _level_key(self, level):
         return "level1" if level == LEVEL_1 else "level2"

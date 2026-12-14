@@ -1,13 +1,16 @@
-"""Laufzeitaufbau des Trainers (Daten laden, validieren, Titel/Progress vorbereiten)."""
+"""Laufzeitaufbau des Trainers (Daten laden, validieren, Titel/Progress vorbereiten).
+
+Reads and the progress store go through :class:`~app.core.ports.SessionPorts`; the
+core imports neither ``storage`` nor ``bw_gui`` (bw-gui plan 4.2).
+"""
 
 from dataclasses import dataclass
 import hashlib
 import os
 
-from ..config import discover_app_paths
 from .layout import SUPPORTED_IMAGE_EXTENSIONS, load_csv_layout, load_photo_folder, make_person_key
 from .models import MODE_COMBINED, MODE_PHOTO
-from ..storage.progress import ProgressStore, log_path_for_csv
+from .ports import SessionPorts
 
 
 @dataclass
@@ -18,7 +21,7 @@ class RuntimeSession:
     people: dict
     grid: list
     photo_map: dict
-    progress_store: ProgressStore
+    progress_store: object
     title: str
     ask_group_question: bool
 
@@ -31,6 +34,14 @@ class CombinedSourceMismatchError(ValueError):
         self.csv_only_keys = set(csv_only_keys)
         self.photo_only_keys = set(photo_only_keys)
         self.common_keys = set(common_keys)
+
+
+def log_path_for_csv(csv_path):
+    """Path of the hidden progress log of a CSV: ``.<name>.csv.trainerlog.json`` next to it."""
+
+    directory = os.path.dirname(csv_path)
+    basename = os.path.basename(csv_path)
+    return os.path.join(directory, f".{basename}.trainerlog.json")
 
 
 def _photo_session_id(photo_folders):
@@ -94,8 +105,19 @@ def _format_mismatch_message(csv_only_keys, photo_only_keys):
     return "\n".join(parts)
 
 
-def build_runtime_session(selection, selected_level, allow_intersection_on_mismatch=False):
-    """Erzeugt eine validierte RuntimeSession oder wirft ValueError bei Problemen."""
+def build_runtime_session(selection, selected_level, allow_intersection_on_mismatch=False, *, ports: SessionPorts):
+    """Erzeugt eine validierte RuntimeSession oder wirft ValueError bei Problemen.
+
+    Args:
+        selection: The data sources chosen in the start dialog.
+        selected_level: Quiz level (titles only).
+        allow_intersection_on_mismatch: Start with the common names if CSV and photos differ.
+        ports: File access and progress store (:class:`SessionPorts`).
+
+    Raises:
+        ValueError: Invalid or inconsistent sources (``CombinedSourceMismatchError``).
+        FileServiceError: A CSV could not be read (from ``ports.read_bytes``).
+    """
 
     csv_paths = list(selection.csv_paths)
     photo_folders = list(selection.photo_folders)
@@ -114,7 +136,7 @@ def build_runtime_session(selection, selected_level, allow_intersection_on_misma
                 raise ValueError(f"CSV-Datei nicht gefunden: {csv_path}")
 
             group_name = os.path.splitext(os.path.basename(csv_path))[0]
-            csv_people, csv_grid, _header = load_csv_layout(csv_path, group_name=group_name)
+            csv_people, csv_grid, _header = load_csv_layout(csv_path, group_name=group_name, read_bytes=ports.read_bytes)
             if not csv_people:
                 raise ValueError(f"CSV enthält keine Personen: {csv_path}")
 
@@ -199,18 +221,16 @@ def build_runtime_session(selection, selected_level, allow_intersection_on_misma
         progress_path = log_path_for_csv(csv_paths[0])
     elif len(photo_folders) == 1 and not csv_paths:
         session_id = _photo_session_id(photo_folders)
-        app_paths = discover_app_paths()
-        progress_path = str(app_paths.data_dir / f"photo_session_{session_id}.json")
+        progress_path = str(ports.data_dir / f"photo_session_{session_id}.json")
     else:
         if photo_folders and not csv_paths:
             session_id = _photo_session_id(photo_folders)
-            app_paths = discover_app_paths()
-            progress_path = str(app_paths.data_dir / f"photo_session_multi_{session_id}.json")
+            progress_path = str(ports.data_dir / f"photo_session_multi_{session_id}.json")
         else:
             base_dir = os.path.dirname(csv_paths[0]) if csv_paths else photo_folders[0]
             progress_path = os.path.join(base_dir, ".namenfit.multi.trainerlog.json")
 
-    progress_store = ProgressStore(progress_path, people.keys())
+    progress_store = ports.open_progress_store(progress_path, people.keys())
     progress_store.reset_session_timeline()
 
     title_parts = []
