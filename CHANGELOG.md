@@ -16,6 +16,7 @@ The format is based on Keep a Changelog.
 - Runtime module tests for keybinding evaluation and popup policy stack behavior.
 
 ### Changed
+- **Taskleisten-Symbol einmal neu anheften.** Das Programm meldet sich bei Windows jetzt mit einer neutralen Kennung (ohne persönliche Ordnernamen). Ein vorher an die Taskleiste angeheftetes Namenfit-Symbol gehört danach nicht mehr zum laufenden Fenster: einmal vom Taskleisten-Symbol lösen und das laufende Programm neu anheften.
 - **Menü „Datei“ endet mit „Einstellungen“ und „Beenden“.** Bisher stand „Einstellungen“ unter „Beenden“. „Beenden“ kommt jetzt aus bw-gui und schließt das Programm auf demselben Weg wie das Kreuz oben rechts, also mit derselben Rückfrage, falls es eine gibt.
 - Tastenhinweise im Debug-Menü und in den Tooltips (Auflösen, Weiter, Vertipper, Offline-Simulation) werden jetzt direkt aus den Tastenkürzeln gelesen und stimmen damit immer mit der Belegung überein. Sichtbar ändert sich nichts.
 - **Schlanke Scrollbars:** Alle Scrollbars sind jetzt die schlanke native Scrollbar statt der mit Pfeilknöpfen; unter Windows werden sie im dunklen Theme dunkel. Das Mausrad über der Scrollbar eines scrollbaren Bereichs (z. B. im Einstellungsdialog) scrollt jetzt genau dreimal so weit wie über dem Inhalt (bisher unbeabsichtigt fünfmal).
