@@ -46,7 +46,8 @@ app/
 
 - `bootstrap/wiring.py`
   - Composition-Root: Datenordner, beide Stores, `core.ports.SessionPorts`
-    (`bw_gui.files.read_bytes`, ProgressStore-Fabrik, Datenordner) und die
+    (`bw_gui.files.read_bytes`, Quellen-Abfragen aus `storage/source_queries.py`,
+    ProgressStore-Fabrik, Datenordner) und die
     Speicherwarnungen (`ui/save_warning.py`).
 
 - `theme_defaults.py`
@@ -64,8 +65,8 @@ app/
 - `core/*`
   - Domänenlogik ohne direkte Tkinter-Abhängigkeit; importiert weder `bw_gui` noch `storage`.
   - `ports.py` (`SessionPorts`): alles, was der Kern von außen braucht (CSV lesen,
-    ProgressStore öffnen, Datenordner). Ordnerabfragen (`isfile`, `listdir`) folgen
-    mit Etappe B des bw-gui-Plans.
+    `is_file`, `list_folder`, ProgressStore öffnen, Datenordner). Der Kern stellt
+    keine eigene Dateisystem-Frage (Etappe B des bw-gui-Plans).
   - `session.py` baut den Runtime-Kontext über die Ports; `log_path_for_csv` legt den
     Namen des versteckten Lernstands neben der CSV fest.
   - `solve_logic.py`, `stats_format.py`, `feedback.py` kapseln Auswertung/Text.
@@ -73,6 +74,9 @@ app/
 
 - `storage/*`
   - Persistenz pro Training (`progress.py`) und globaler App-Status (`app_state_store.py`).
+  - `source_queries.py`: die eine Stelle für „gibt es die Quelle noch?“ und „was liegt im
+    Foto-Ordner?“ (über `bw_gui.files.query`). Ein leerer Pfad ist nie Datei oder Ordner
+    (`Path("")` wäre der aktuelle Ordner).
   - Dateizugriff nur über `bw_gui.files` (Prinzip F): Lesen mit Default bei fehlender oder
     kaputter Datei, Schreiben atomar. Der Lernstand wird nach jedem Speichern wieder
     versteckt (Ersetzen macht ihn sichtbar); einen schreibgeschützten Lernstand hebt

@@ -79,7 +79,7 @@ def load_csv_layout(path, group_name=None, *, read_bytes):
     return people, grid, header
 
 
-def load_photo_folder(folder_path):
+def load_photo_folder(folder_path, list_folder):
     """
     Lädt Namen und Bildpfade aus einem Ordner.
 
@@ -91,10 +91,11 @@ def load_photo_folder(folder_path):
     """
     photo_map = {}
 
-    if not folder_path or not os.path.isdir(folder_path):
+    filenames = list_folder(folder_path) if folder_path else None
+    if filenames is None:
         return photo_map
 
-    for filename in os.listdir(folder_path):
+    for filename in filenames:
         name_part, ext = os.path.splitext(filename)
         if ext.lower() not in SUPPORTED_IMAGE_EXTENSIONS:
             continue

@@ -19,6 +19,7 @@ from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 ensure_bw_gui_on_path()
 
 from bw_gui.files import FileServiceError, atomic_write_json, read_json_or_default  # noqa: E402
+from .source_queries import is_source_file, is_source_folder  # noqa: E402
 from ..core.learning_profiles import (
     DEFAULT_LEARNING_SETTINGS,
     normalize_learning_settings,
@@ -120,7 +121,7 @@ def _normalize_dialog_initial_dirs(initial_dirs):
         if not isinstance(path, str) or not path.strip():
             continue
         normalized = os.path.abspath(path)
-        if os.path.isdir(normalized):
+        if is_source_folder(normalized):
             cleaned[purpose] = normalized
     return cleaned
 
@@ -170,7 +171,7 @@ class AppStateStore:
         csv_clean = []
         for entry in csv_entries:
             resolved = _deserialize_source_path(entry)
-            if resolved and os.path.isfile(resolved):
+            if is_source_file(resolved):
                 csv_clean.append(resolved)
             if len(csv_clean) >= self.max_entries:
                 break
@@ -178,7 +179,7 @@ class AppStateStore:
         photos_clean = []
         for entry in photo_entries:
             resolved = _deserialize_source_path(entry)
-            if resolved and os.path.isdir(resolved):
+            if is_source_folder(resolved):
                 photos_clean.append(resolved)
             if len(photos_clean) >= self.max_entries:
                 break
@@ -193,7 +194,7 @@ class AppStateStore:
                 continue
             resolved_csv = _deserialize_source_path(csv_path)
             resolved_photo = _deserialize_source_path(photo_path)
-            if resolved_csv and resolved_photo and os.path.isfile(resolved_csv) and os.path.isdir(resolved_photo):
+            if is_source_file(resolved_csv) and is_source_folder(resolved_photo):
                 combined_clean.append({"csv": resolved_csv, "photo": resolved_photo})
             if len(combined_clean) >= self.max_entries:
                 break
@@ -405,19 +406,19 @@ class AppStateStore:
         photo_folders = list(photo_folders or [])
 
         for csv_path in csv_paths:
-            if csv_path and os.path.isfile(csv_path) and self.can_store_source_path(csv_path):
+            if is_source_file(csv_path) and self.can_store_source_path(csv_path):
                 data["csv"] = self._push_path(data.get("csv", []), csv_path)
 
         for photo_folder in photo_folders:
-            if photo_folder and os.path.isdir(photo_folder) and self.can_store_source_path(photo_folder):
+            if is_source_folder(photo_folder) and self.can_store_source_path(photo_folder):
                 data["photos"] = self._push_path(data.get("photos", []), photo_folder)
 
         if len(csv_paths) == 1 and len(photo_folders) == 1:
             csv_path = csv_paths[0]
             photo_folder = photo_folders[0]
             if (
-                os.path.isfile(csv_path)
-                and os.path.isdir(photo_folder)
+                is_source_file(csv_path)
+                and is_source_folder(photo_folder)
                 and self.can_store_source_path(csv_path)
                 and self.can_store_source_path(photo_folder)
             ):
@@ -476,7 +477,7 @@ class AppStateStore:
         seen_csv = set()
         for csv_path in csv_paths:
             resolved = _deserialize_source_path(csv_path)
-            if not resolved or not os.path.isfile(resolved):
+            if not is_source_file(resolved):
                 continue
             if not self.can_store_source_path(resolved):
                 continue
@@ -490,7 +491,7 @@ class AppStateStore:
         seen_photos = set()
         for photo_folder in photo_folders:
             resolved = _deserialize_source_path(photo_folder)
-            if not resolved or not os.path.isdir(resolved):
+            if not is_source_folder(resolved):
                 continue
             if not self.can_store_source_path(resolved):
                 continue
@@ -525,9 +526,9 @@ class AppStateStore:
 
         candidate = os.path.abspath(selected_path)
         directory = (
-            candidate if os.path.isdir(candidate) else os.path.dirname(candidate)
+            candidate if is_source_folder(candidate) else os.path.dirname(candidate)
         )
-        if not directory or not os.path.isdir(directory):
+        if not is_source_folder(directory):
             return
 
         data = self.load()

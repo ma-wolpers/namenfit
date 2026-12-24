@@ -31,6 +31,7 @@ from bw_gui.menu import CustomMenuBar, MenuDefinition, MenuItem
 from bw_gui.contracts import EventResult, Key, KeySpec, Mod
 from bw_gui.runtime import WindowShortcutBinder, create_root, ui
 from bw_gui.theming import configure_ttk_theme
+from bw_gui.files import query as file_query
 
 
 def ask_data_source_dialog(recent_store):
@@ -488,7 +489,7 @@ def ask_data_source_dialog(recent_store):
             items.append(os.path.abspath(path))
 
     def on_pick_recent(csv_path=None, photo_folder=None):
-        if csv_path and not os.path.isfile(csv_path):
+        if csv_path and not file_query.is_file(csv_path):
             recent_store.remove_invalid_path(csv_path, "csv")
             messagebox.showwarning(
                 "Hinweis",
@@ -496,7 +497,7 @@ def ask_data_source_dialog(recent_store):
             )
             return
 
-        if photo_folder and not os.path.isdir(photo_folder):
+        if photo_folder and not file_query.is_dir(photo_folder):
             recent_store.remove_invalid_path(photo_folder, "photos")
             messagebox.showwarning(
                 "Hinweis",

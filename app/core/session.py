@@ -44,8 +44,15 @@ def log_path_for_csv(csv_path):
     return os.path.join(directory, f".{basename}.trainerlog.json")
 
 
-def _photo_session_id(photo_folders):
-    """Erzeugt einen stabilen Session-Key für Fotoquellen (pfadunabhängig)."""
+def _photo_session_id(photo_folders, list_folder):
+    """Erzeugt einen stabilen Session-Key für Fotoquellen (pfadunabhängig).
+
+    Args:
+        photo_folders: Die gewählten Foto-Ordner.
+        list_folder: Port ``SessionPorts.list_folder``. Die Namen werden hier selbst
+            sortiert (``sorted``, wie früher bei ``os.listdir``), damit der Schlüssel und
+            damit der Dateiname des Lernstands byte-genau gleich bleiben.
+    """
 
     digest = hashlib.sha1()
     for folder in sorted(photo_folders):
@@ -53,10 +60,7 @@ def _photo_session_id(photo_folders):
         digest.update(group_name.encode("utf-8", errors="ignore"))
         digest.update(b"\x1f")
 
-        try:
-            filenames = sorted(os.listdir(folder))
-        except OSError:
-            filenames = []
+        filenames = sorted(list_folder(folder) or [])
 
         for filename in filenames:
             name_part, ext = os.path.splitext(filename)
@@ -132,7 +136,7 @@ def build_runtime_session(selection, selected_level, allow_intersection_on_misma
     if csv_paths:
         merged_grid = []
         for csv_path in csv_paths:
-            if not os.path.isfile(csv_path):
+            if not ports.is_file(csv_path):
                 raise ValueError(f"CSV-Datei nicht gefunden: {csv_path}")
 
             group_name = os.path.splitext(os.path.basename(csv_path))[0]
@@ -159,10 +163,10 @@ def build_runtime_session(selection, selected_level, allow_intersection_on_misma
 
     if photo_folders:
         for photo_folder in photo_folders:
-            if not os.path.isdir(photo_folder):
+            if ports.list_folder(photo_folder) is None:
                 raise ValueError(f"Foto-Ordner nicht gefunden: {photo_folder}")
 
-            loaded_photos = load_photo_folder(photo_folder)
+            loaded_photos = load_photo_folder(photo_folder, ports.list_folder)
             if not loaded_photos:
                 raise ValueError(f"Der Ordner enthält keine Bilder: {photo_folder}")
 
@@ -220,11 +224,11 @@ def build_runtime_session(selection, selected_level, allow_intersection_on_misma
     if len(csv_paths) == 1 and not photo_folders:
         progress_path = log_path_for_csv(csv_paths[0])
     elif len(photo_folders) == 1 and not csv_paths:
-        session_id = _photo_session_id(photo_folders)
+        session_id = _photo_session_id(photo_folders, ports.list_folder)
         progress_path = str(ports.data_dir / f"photo_session_{session_id}.json")
     else:
         if photo_folders and not csv_paths:
-            session_id = _photo_session_id(photo_folders)
+            session_id = _photo_session_id(photo_folders, ports.list_folder)
             progress_path = str(ports.data_dir / f"photo_session_multi_{session_id}.json")
         else:
             base_dir = os.path.dirname(csv_paths[0]) if csv_paths else photo_folders[0]

@@ -9,6 +9,7 @@ from app.config import app_state_file, discover_app_paths
 from app.core.ports import SessionPorts
 from app.storage.app_state_store import AppStateStore
 from app.storage.progress import ProgressStore
+from app.storage.source_queries import is_source_file, list_folder_names
 from app.ui.dialog_services import messagebox
 from app.ui.save_warning import (
     APP_STATE_NOT_SAVED_CONSEQUENCE,
@@ -68,6 +69,8 @@ def build_gui_dependencies() -> AppDependencies:
         recent_store=recent_store,
         session_ports=SessionPorts(
             read_bytes=read_bytes,
+            is_file=is_source_file,
+            list_folder=list_folder_names,
             open_progress_store=open_progress_store,
             data_dir=paths.data_dir,
         ),
