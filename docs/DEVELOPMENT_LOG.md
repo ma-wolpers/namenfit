@@ -7,6 +7,7 @@ Regel:
 - Bugfix-Only-Changes koennen ohne Eintrag erfolgen.
 
 ## [Unreleased]
+- **`apply_window_theme` aus bw-gui (2026-12-25, Altfund, Nutzerwunsch „Altfunde mitfixen“).** Die eigene Kopie in `ui/ui_theme.py` (Hintergrund + Titelleiste) entfällt; bw-gui `4df3bea` macht beides an einer Stelle, `ui_theme` re-exportiert sie für Start- und Level-Dialog. Kein CHANGELOG-Eintrag.
 - **Knopfstile auf bw-guis eine Familie (2026-12-25, Schulpilot-Teilplan „Knopfstile nur aus bw-gui“).** bw-gui entfernt die alten Namen `PrimaryAction`/`SecondaryAction`; `ui.py` nutzt `Action.Primary.TButton` (kompakt) und `TButton`. Die Roh-`tk.Button`-Stile der Start-/Level-Dialoge (`style_*_button`) bleiben unberührt.
 - **Ungenutzte Importe entfernt (2026-12-25, Altfund).** `startup_dialog.py` importierte `DEFAULT_THEME`, `ui_theme.py` `bw_gui.runtime.ui`, ohne sie zu nutzen oder weiterzureichen (`bw_gui.runtime` lädt der nächste Import ohnehin). Kein CHANGELOG-Eintrag.
 - **Guardrail: interne Änderungen ohne CHANGELOG (2026-12-25, Nutzerentscheidung „global“).** Enthält der neu gestagte Eintrag in diesem Log den Satz „Kein CHANGELOG-Eintrag“, verlangt `tools/ci/check_ai_guardrails.py` keinen CHANGELOG-Eintrag mehr (`CHANGELOG_OPT_OUT_MARKER`, `_staged_added_lines`); gleiche Regel in Blattwerk, Kartograph, Korrektor und Kursplaner, AGENTS.md Regel 3. Kein CHANGELOG-Eintrag.

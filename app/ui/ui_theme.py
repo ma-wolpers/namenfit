@@ -20,9 +20,8 @@ from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 
 ensure_bw_gui_on_path()
 
-from bw_gui.runtime.platform import apply_window_chrome_theme
-from bw_gui.theming import THEME_ORDER
-from bw_gui.theming._theme_manager import get_theme as _bw_get_theme, is_dark_color
+from bw_gui.theming import THEME_ORDER, apply_window_theme  # noqa: F401 - re-exported (background + title bar)
+from bw_gui.theming._theme_manager import get_theme as _bw_get_theme
 
 # Re-exported from the UI-free module so the stores need no UI import (plan 4.2).
 from ..theme_defaults import DEFAULT_THEME, normalize_theme_key  # noqa: E402,F401
@@ -36,17 +35,6 @@ def get_theme(theme_key=None) -> dict:
     and other files that import ``get_theme`` from this module continue to work.
     """
     return _bw_get_theme(theme_key)
-
-
-def apply_window_theme(window, theme_key=None) -> None:
-    """Set *window*'s background to ``bg_main`` and apply Windows title-bar chrome.
-
-    The chrome call is a no-op on non-Windows platforms.  Called by ``QuizApp``
-    on every theme switch and from the startup/level dialogs at open time.
-    """
-    theme = get_theme(theme_key)
-    window.configure(bg=theme["bg_main"])
-    apply_window_chrome_theme(window, prefer_dark=is_dark_color(str(theme["bg_main"])))
 
 
 def style_primary_button(button, theme_key=None) -> None:
