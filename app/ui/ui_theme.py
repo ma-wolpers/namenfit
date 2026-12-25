@@ -20,7 +20,6 @@ from bw_libs.shared_gui_core import ensure_bw_gui_on_path
 
 ensure_bw_gui_on_path()
 
-from bw_gui.runtime import ui
 from bw_gui.runtime.platform import apply_window_chrome_theme
 from bw_gui.theming import THEME_ORDER
 from bw_gui.theming._theme_manager import get_theme as _bw_get_theme, is_dark_color

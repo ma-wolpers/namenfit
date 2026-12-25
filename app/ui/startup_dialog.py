@@ -13,7 +13,6 @@ from ..core.learning_profiles import (
     normalize_learning_settings,
 )
 from .ui_theme import (
-    DEFAULT_THEME,
     apply_window_theme,
     get_theme,
     normalize_theme_key,
