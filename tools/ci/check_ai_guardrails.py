@@ -78,6 +78,11 @@ SHORTCUT_COVERAGE_SOFT_CHECKS = (
         "shortcut_markers": ("intent=UiIntent.GLOBAL_ESCAPE",),
     },
 )
+# Rein interne Commits (Refactor, Tooling, Tests) brauchen keinen CHANGELOG-Eintrag, wenn ihr
+# neu gestagter Eintrag in docs/DEVELOPMENT_LOG.md diesen Satz enthaelt. Gleiche Regel in allen
+# Programmen der Familie (Vorbild Blattwerk); der CHANGELOG enthaelt nur Nutzerrelevantes.
+CHANGELOG_OPT_OUT_MARKER = "Kein CHANGELOG-Eintrag"
+
 CHANGELOG_RELEVANT_PREFIXES = (
     "app/ui/",
     "bw_libs/",
@@ -133,6 +138,30 @@ def _repo_root() -> Path:
         return Path(result.stdout.strip())
     except Exception:
         return ROOT
+
+
+def _staged_added_lines(repo_root: Path, rel_path: str) -> list[str]:
+    """Return the lines that the staged diff adds to *rel_path* (without the leading ``+``).
+
+    Used for the changelog opt-out marker in the staged development-log entry. Returns
+    ``[]`` if git fails or nothing is staged for the file.
+
+    Args:
+        repo_root: Root directory of the git repository to query.
+        rel_path: Repository-relative file path.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--cached", "-U0", "--", rel_path],
+            cwd=str(repo_root),
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+    except Exception:
+        return []
+    return [line[1:] for line in result.stdout.splitlines() if line.startswith("+") and not line.startswith("+++")]
 
 
 def _staged_files(repo_root: Path) -> set[str]:
@@ -286,21 +315,35 @@ def _check_development_log_updated(staged: set[str], errors: list[str]) -> None:
         )
 
 
-def _check_changelog_updated(staged: set[str], errors: list[str]) -> None:
-    normalized = {path.replace("\\", "/") for path in staged}
-    if not normalized:
-        return
+def _check_changelog_updated(
+    staged: set[str], errors: list[str], dev_log_added_lines: list[str] | None = None
+) -> None:
+    """Require changelog updates for user- or co-developer-relevant changes, unless marked internal.
 
-    if "CHANGELOG.md" in normalized:
+    A purely internal change (refactor, tooling, tests) passes without a changelog entry when
+    the lines it adds to ``docs/DEVELOPMENT_LOG.md`` contain ``CHANGELOG_OPT_OUT_MARKER``
+    ("Kein CHANGELOG-Eintrag"); the same rule holds in every program of the family.
+
+    Args:
+        staged: Staged file paths to inspect.
+        errors: Error list to append to.
+        dev_log_added_lines: Lines the staged change adds to the development log.
+    """
+    normalized = {path.replace("\\", "/") for path in staged}
+    if not normalized or "CHANGELOG.md" in normalized:
         return
 
     requires_changelog = any(
         path.startswith(prefix) for path in normalized for prefix in CHANGELOG_RELEVANT_PREFIXES
     ) or any(path in CHANGELOG_CODEV_RELEVANT_PATHS for path in normalized)
-    if requires_changelog:
-        errors.append(
-            "CHANGELOG.md missing update: user- or co-developer-relevant changes require a changelog entry"
-        )
+    if not requires_changelog:
+        return
+    if any(CHANGELOG_OPT_OUT_MARKER in line for line in dev_log_added_lines or ()):
+        return
+    errors.append(
+        "CHANGELOG.md missing update: user- or co-developer-relevant changes require a changelog entry "
+        f"(purely internal changes: add '{CHANGELOG_OPT_OUT_MARKER}' to the staged DEVELOPMENT_LOG entry)"
+    )
 
 
 def _is_ci_environment() -> bool:
@@ -548,7 +591,7 @@ def main() -> int:
     _require_substring(changelog, "## [Unreleased]", "CHANGELOG.md", errors)
 
     _check_development_log_updated(staged, errors)
-    _check_changelog_updated(staged, errors)
+    _check_changelog_updated(staged, errors, _staged_added_lines(repo_root, "docs/DEVELOPMENT_LOG.md"))
     _check_runtime_shortcut_integration(errors)
     _check_shared_ui_contracts(errors)
     _check_laufkern_fallback_sunset(errors)
