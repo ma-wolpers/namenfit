@@ -862,14 +862,14 @@ class QuizApp(BwBaseWindow):
         self.front_label = ui.Label(self.level2_frame, text="Davor:", font=("Arial", 12), bg=BG_MAIN, fg=FG_PRIMARY)
         self.front_entry = widgets.Entry(self.level2_frame, font=("Arial", 14))
 
-        self.solve_button = widgets.Button(_p, text="Auflösen", style="PrimaryAction.TButton", cursor="hand2", command=self.solve)
+        self.solve_button = widgets.Button(_p, text="Auflösen", style="Action.Primary.TButton", cursor="hand2", command=self.solve)
         self.solve_button.pack(pady=(2, 2))
         self._attach_hover_help(self.solve_button, label="Aktuelle Aufgabe aufloesen", intent=UiIntent.QUIZ_ENTER)
 
         self.typo_button = widgets.Button(
             _p,
             text="Ups, vertippt",
-            style="SecondaryAction.TButton",
+            style="TButton",
             cursor="hand2",
             command=self.mark_name_typo,
         )
@@ -877,7 +877,7 @@ class QuizApp(BwBaseWindow):
         self.typo_button.pack_forget()
         self._attach_hover_help(self.typo_button, label="Vertipper markieren", intent=UiIntent.QUIZ_TYPO)
 
-        self.next_button = widgets.Button(_p, text="Weiter", style="PrimaryAction.TButton", cursor="hand2", command=self.next_person)
+        self.next_button = widgets.Button(_p, text="Weiter", style="Action.Primary.TButton", cursor="hand2", command=self.next_person)
         self.next_button.pack(pady=5)
         self.next_button.pack_forget()
         self._attach_hover_help(self.next_button, label="Naechste Person laden", intent=UiIntent.QUIZ_ENTER)
@@ -885,7 +885,7 @@ class QuizApp(BwBaseWindow):
         self.switch_level_button = widgets.Button(
             _p,
             text="Level wechseln",
-            style="SecondaryAction.TButton",
+            style="TButton",
             cursor="hand2",
             command=self.switch_level,
         )

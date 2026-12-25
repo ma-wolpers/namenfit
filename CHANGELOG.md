@@ -6,6 +6,9 @@ The format is based on Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+- **Knöpfe wie in allen Programmen:** „Auflösen“ und „Weiter“ bleiben blau, sind aber kompakter; „Ups, vertippt“ und „Level wechseln“ sind schlichte Knöpfe.
+
 ### Fixed
 - **Nicht lesbarer Foto-Ordner:** Ist ein Foto-Ordner vorhanden, aber gerade nicht lesbar (z. B. fehlende Berechtigung oder ein Cloud-Ordner, der noch nicht bereit ist), zeigt Namenfit jetzt eine Fehlermeldung mit dem Ordner, statt mit einem Programmfehler abzubrechen. Der Ordner bleibt in der Liste der zuletzt verwendeten Quellen; nur ein wirklich fehlender Ordner wird daraus entfernt.
 - **Speicherfehler sind sichtbar.** Konnte Namenfit den Lernstand oder die Einstellungen (zuletzt verwendete Quellen, Theme, Voreinstellungen) nicht speichern, etwa weil der Ordner schreibgeschützt oder die Platte voll ist, ging das bisher still verloren. Jetzt erscheint eine Warnung, die die Datei nennt, einmal pro Problem. Weiterüben bleibt möglich: Der Lernstand bleibt erhalten und wird beim nächsten erfolgreichen Speichern mitgeschrieben.

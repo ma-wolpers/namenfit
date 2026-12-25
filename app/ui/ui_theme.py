@@ -54,7 +54,7 @@ def style_primary_button(button, theme_key=None) -> None:
 
     Used by ``startup_dialog.py`` which runs in a standalone ``ui.Tk()`` that
     does not go through BwBaseWindow's ttk-style registration.  ``QuizApp``
-    widgets use ``ttk.Button(style='PrimaryAction.TButton')`` instead.
+    widgets use ``ttk.Button(style='Action.Primary.TButton')`` instead.
 
     Args:
         button:    A ``tk.Button`` widget to configure in-place.

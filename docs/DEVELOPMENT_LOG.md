@@ -7,6 +7,7 @@ Regel:
 - Bugfix-Only-Changes koennen ohne Eintrag erfolgen.
 
 ## [Unreleased]
+- **Knopfstile auf bw-guis eine Familie (2026-12-25, Schulpilot-Teilplan „Knopfstile nur aus bw-gui“).** bw-gui entfernt die alten Namen `PrimaryAction`/`SecondaryAction`; `ui.py` nutzt `Action.Primary.TButton` (kompakt) und `TButton`. Die Roh-`tk.Button`-Stile der Start-/Level-Dialoge (`style_*_button`) bleiben unberührt.
 - **Ungenutzte Importe entfernt (2026-12-25, Altfund).** `startup_dialog.py` importierte `DEFAULT_THEME`, `ui_theme.py` `bw_gui.runtime.ui`, ohne sie zu nutzen oder weiterzureichen (`bw_gui.runtime` lädt der nächste Import ohnehin). Kein CHANGELOG-Eintrag.
 - **Guardrail: interne Änderungen ohne CHANGELOG (2026-12-25, Nutzerentscheidung „global“).** Enthält der neu gestagte Eintrag in diesem Log den Satz „Kein CHANGELOG-Eintrag“, verlangt `tools/ci/check_ai_guardrails.py` keinen CHANGELOG-Eintrag mehr (`CHANGELOG_OPT_OUT_MARKER`, `_staged_added_lines`); gleiche Regel in Blattwerk, Kartograph, Korrektor und Kursplaner, AGENTS.md Regel 3. Kein CHANGELOG-Eintrag.
 - [intern] **bw-gui nur noch aus dem Nachbarordner (bw-gui-Plan Schritt 5, 2026-12-25).** `bw_libs/shared_gui_core.py` sucht keine bw-gui-Kopie im Programmordner (`<programm>/bw-gui/src`, Überbleibsel des alten Submoduls) mehr, nur noch `../bw-gui/src` und `../../bw-gui/src`; Entwicklung und Tests können so nicht unbemerkt gegen einen anderen bw-gui-Stand laufen. Gleiche Änderung in allen `bw_libs`-Kopien (bw-gui `test_consumer_bw_libs_in_sync` grün).
